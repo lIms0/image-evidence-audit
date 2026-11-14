@@ -1,0 +1,19 @@
+# Install the appropriate CUDA build of PyTorch separately for your hardware.
+# Existing experiment pin; check the release environment for exact GPU compatibility.
+torch==2.6.0
+transformers==4.57.6
+huggingface_hub==0.36.2
+accelerate>=1.0
+qwen-vl-utils>=0.0.8
+pillow==12.3.0
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.3
+matplotlib>=3.7
+statsmodels>=0.14
+requests==2.34.2
+python-dotenv==1.2.4
+tqdm==4.70.1
+trafilatura==2.3.1
+google-genai==2.33.0
