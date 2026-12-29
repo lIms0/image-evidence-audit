@@ -1,8 +1,10 @@
-# Does Retrieval Verify the Image?
+# Does Retrieval Verify the Image? Auditing Evidence Use in Image-Text Verification
 
-Code for *Auditing Evidence Use in Image-Text Verification* (anonymous WSDM 2027 manuscript).
+SoHee Lim, Juyoung Kim, Sujin Park, Junseo Jang, Sang-Min Choi, and Gun-Woo Kim
 
-We study how retrieved evidence affects zero-shot image–text verification on VERITE and MMFakeBench. The experiments examine three confounds—acceptance rules, label priors, and fact-checking leakage—and test the effect of retrieval on out-of-context (OOC) detection.
+WSDM 2027 · Short paper · [DOI 10.1145/3862322.3877502](https://doi.org/10.1145/3862322.3877502)
+
+We study how retrieved evidence affects zero-shot image–text verification on VERITE and MMFakeBench. We examine three confounds in one retrieval pipeline (acceptance rules, label priors and fact-checking leakage) and explore how retrieval affects out-of-context (OOC) detection.
 
 ## Repository layout
 
@@ -84,17 +86,21 @@ python scripts/build_evidence.py retrieve \
   --out_path data/VERITE/processed/full_usable/retrieved_evidence_brave_q4_k10.jsonl
 ```
 
-The historical `brave_q4_k10` filename is retained because the analysis scripts use it; the reported cache was generated using Gemini, not Brave Search. Re-running search can produce different results. Do not replace missing or failed queries with newly retrieved evidence when attempting to reproduce the paper's reported comparisons.
+The analysis scripts use the historical filename `brave_q4_k10`. We generated the cache with Gemini and Google Search grounding. Repeating a search can return different results. To reproduce the paper's comparisons, preserve missing and failed queries in the original cache.
 
-To export the URL index described in the manuscript, once the original cache is available:
+### Evidence URLs
+
+We provide a [URL export script](scripts/export_evidence_urls.py). The original retrieval cache and URL lists are not distributed. To extract links from a local VERITE cache, run
 
 ```bash
 python scripts/export_evidence_urls.py \
   --evidence_path data/VERITE/processed/full_usable/retrieved_evidence_brave_q4_k10.jsonl \
-  --output splits/verite_evidence_urls.csv
+  --output "$HOME/evidence-review/verite_cache_urls.csv"
 ```
 
-Export the MMFakeBench URLs from its original cache in the same way. Review the exported URLs before publishing them; no article snippets are exported.
+The CSV records each nonempty URL with its sample ID and one-based rank in the cached evidence list. For MMFakeBench, use its cache under `data/MMFB/` and a separate output file.
+
+Filtering and ranking can change which evidence reaches the verifier. To identify the links selected for a particular run, read `used_evidence_urls` in that run's local prediction file.
 
 ## Verifiers and calibration
 
@@ -148,6 +154,11 @@ python scripts/reproduce_results.py swap
 
 The main analyses include paired bootstrap confidence intervals (10,000 resamples), group-level resampling for VERITE, sample-level resampling for MMFakeBench, and Holm correction over 12 main comparisons. Additional scripts cover empty/shuffled evidence, random triggering, and confidence diagnostics.
 
+### Experimental details
+
+- **Evidence counts (Section 4.3).** Filtering out fact-checking sources reduced the evidence count for 319 of the 675 VERITE test samples. The [count control](src/image_evidence_audit/retrieval/make_count_matched_cache.py) kept fact-checking items and randomly removed other items from the top five. It matched the reduction exactly for 247 samples. For the remaining 72, it removed all available non-fact-checking items from the top five. The reported differences of +0.007 for Qwen3-VL-8B and +0.003 for InternVL3.5-8B compare the original calibrated gains with the control across all 675 samples. Neither difference was statistically significant.
+- **Unified prompts (Sections 5 and 6).** We used unified prompts for the [controlled re-evaluation](src/image_evidence_audit/analyses/unified_controlled_reeval.py), the [caption–evidence overlap analysis](src/image_evidence_audit/analyses/unified_ooc_vs_overlap.py) in Figure 2, and the [VERITE image-swap analysis](src/image_evidence_audit/analyses/unified_image_swap.py) in Table 3. The image-swap follow-up was exploratory.
+
 ## Fact-checking filter audit
 
 The original inference and offline-analysis scripts contain **different fact-checking domain lists** (25 and 40 entries). This repository preserves both definitions because changing either without checking the original evidence and predictions could change the reported results. Before treating the `nofc` experiments as reproduced, check the effect on the original caches:
@@ -162,10 +173,8 @@ The script reports whether the filters select different top-five evidence items,
 
 ## Reproducibility notes
 
-This repository provides source code and split identifiers, not the original model weights, benchmark images, gated MMFakeBench records, search cache, complete inference outputs, or run logs. Therefore it is **not a self-contained reproduction of the numerical results**. The original offline retrieval cache is needed for exact evidence-based comparisons; the URL index must be exported from that cache before claiming the URL release is complete. The code has passed syntax and lightweight regression checks, but end-to-end model inference and reproduction of the paper tables have not been verified after this cleanup.
-
-The image-swap follow-up test is not an independent preregistered confirmation; its timing and limitations are described in the manuscript.
+This repository contains the code and the dataset splits. Exact reproduction of the reported comparisons also requires access to the benchmark datasets, model weights and original retrieval cache. We do not distribute the complete prediction files or run logs. The code has passed syntax and lightweight regression checks. End-to-end reproduction of the paper tables with the released code has not been verified.
 
 ## License
 
-MIT (see `LICENSE`) for the repository code. Dataset, model, and third-party content licenses apply separately.
+The repository code is available under the [MIT License](LICENSE). The [paper](https://doi.org/10.1145/3862322.3877502) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Datasets, models and third-party content retain their respective licenses.
